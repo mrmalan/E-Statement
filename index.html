@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Incident Report Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0d1b2a;
+    --navy-mid: #1a2f45;
+    --navy-light: #243d57;
+    --gold: #c9973a;
+    --gold-light: #e2b96a;
+    --cream: #f7f4ee;
+    --cream-dark: #ede8df;
+    --red: #c0392b;
+    --green: #1a7a4a;
+    --text-dark: #0d1b2a;
+    --text-mid: #3d5166;
+    --text-light: #6b8099;
+    --border: #d0ccc3;
+    --white: #ffffff;
+    --sidebar-w: 260px;
+    --header-h: 64px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--cream);
+    color: var(--text-dark);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--navy);
+    height: var(--header-h);
+    display: flex;
+    align-items: center;
+    padding: 0 2rem;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 2px solid var(--gold);
+  }
+
+  .header-badge {
+    width: 36px; height: 36px;
+    background: var(--gold);
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  header h1 {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--white);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  header p {
+    font-size: 11px;
+    color: #8faec8;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .header-right {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-print {
+    background: var(--gold);
+    color: var(--navy);
+    border: none;
+    padding: 8px 18px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 3px;
+    display: flex; align-items: center; gap: 6px;
+    transition: background 0.15s;
+  }
+
+  .btn-print:hover { background: var(--gold-light); }
+  .btn-print:disabled { background: #4a6070; color: #8faec8; cursor: not-allowed; }
+
+  /* LAYOUT */
+  .app-body {
+    display: flex;
+    flex: 1;
+    min-height: calc(100vh - var(--header-h));
+  }
+
+  /* SIDEBAR */
+  aside {
+    width: var(--sidebar-w);
+    background: var(--navy-mid);
+    padding: 2rem 0;
+    flex-shrink: 0;
+    position: sticky;
+    top: var(--header-h);
+    height: calc(100vh - var(--header-h));
+    overflow-y: auto;
+  }
+
+  .sidebar-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #6a8faa;
+    padding: 0 1.5rem;
+    margin-bottom: 8px;
+  }
+
+  .step-nav {
+    list-style: none;
+    padding: 0 0 2rem;
+  }
+
+  .step-nav li {
+    padding: 0 1rem;
+    margin-bottom: 2px;
+  }
+
+  .step-nav button {
+    width: 100%;
+    background: none;
+    border: none;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s;
+  }
+
+  .step-nav button:hover { background: rgba(255,255,255,0.06); }
+
+  .step-nav button.active { background: rgba(201,151,58,0.15); }
+
+  .step-num {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--navy-light);
+    border: 1.5px solid #3d5e7a;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: #8faec8;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+
+  .step-nav button.active .step-num {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--navy);
+  }
+
+  .step-nav button.done .step-num {
+    background: var(--green);
+    border-color: var(--green);
+    color: white;
+  }
+
+  .step-nav button.done .step-num::after { content: "✓"; }
+
+  .step-text { display: flex; flex-direction: column; }
+
+  .step-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: #c4d8e8;
+  }
+
+  .step-nav button.active .step-title { color: var(--gold-light); }
+
+  .step-desc {
+    font-size: 11px;
+    color: #5a7890;
+    margin-top: 1px;
+  }
+
+  /* MAIN CONTENT */
+  main {
+    flex: 1;
+    padding: 2.5rem;
+    max-width: 860px;
+  }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .section-header {
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1.5px solid var(--border);
+  }
+
+  .section-header h2 {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--navy);
+    letter-spacing: -0.02em;
+  }
+
+  .section-header p {
+    font-size: 13px;
+    color: var(--text-light);
+    margin-top: 4px;
+  }
+
+  /* REPORT TYPE CARDS */
+  .type-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 2rem;
+  }
+
+  .type-card {
+    background: var(--white);
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    padding: 1.5rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .type-card:hover { border-color: var(--gold); }
+  .type-card.selected { border-color: var(--gold); background: #fdf8ee; }
+
+  .type-card .type-icon {
+    font-size: 28px;
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .type-card h3 { font-size: 16px; font-weight: 600; color: var(--navy); margin-bottom: 4px; }
+  .type-card p { font-size: 12px; color: var(--text-light); line-height: 1.5; }
+
+  .type-card .check-badge {
+    position: absolute;
+    top: 12px; right: 12px;
+    width: 20px; height: 20px;
+    background: var(--gold);
+    border-radius: 50%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: white;
+  }
+
+  .type-card.selected .check-badge { display: flex; }
+
+  /* FORM STYLES */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px 24px;
+    margin-bottom: 1.5rem;
+  }
+
+  .form-grid.full { grid-template-columns: 1fr; }
+  .form-grid.trio { grid-template-columns: 1fr 1fr 1fr; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field.span2 { grid-column: span 2; }
+  .field.span3 { grid-column: span 3; }
+
+  label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-mid);
+  }
+
+  input[type="text"],
+  input[type="date"],
+  input[type="time"],
+  input[type="email"],
+  input[type="tel"],
+  input[type="number"],
+  select,
+  textarea {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 14px;
+    padding: 9px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    background: var(--white);
+    color: var(--text-dark);
+    transition: border-color 0.15s;
+    width: 100%;
+    outline: none;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--gold);
+  }
+
+  textarea { resize: vertical; min-height: 90px; }
+
+  .form-section-title {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--navy);
+    background: var(--cream-dark);
+    padding: 8px 12px;
+    border-radius: 4px;
+    margin: 1.5rem 0 1rem;
+    border-left: 3px solid var(--gold);
+  }
+
+  /* WITNESS ROWS */
+  .witness-rows { display: flex; flex-direction: column; gap: 10px; margin-bottom: 1rem; }
+
+  .witness-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    gap: 10px;
+    background: var(--white);
+    padding: 10px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    align-items: end;
+  }
+
+  .btn-add, .btn-remove {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border-radius: 4px;
+    padding: 8px 14px;
+    border: 1.5px solid;
+    transition: all 0.15s;
+  }
+
+  .btn-add { background: transparent; border-color: var(--navy); color: var(--navy); }
+  .btn-add:hover { background: var(--navy); color: white; }
+  .btn-remove { background: transparent; border-color: #e0afa9; color: var(--red); padding: 6px 10px; }
+  .btn-remove:hover { background: #fdf0ee; }
+
+  /* EVIDENCE / PHOTO UPLOAD */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 6px;
+    padding: 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--white);
+    margin-bottom: 1rem;
+  }
+
+  .upload-zone:hover { border-color: var(--gold); background: #fdf8ee; }
+  .upload-zone p { font-size: 13px; color: var(--text-light); }
+  .upload-zone strong { color: var(--text-dark); }
+  #file-input { display: none; }
+
+  .photo-gallery {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 1.5rem;
+  }
+
+  .photo-thumb {
+    aspect-ratio: 1;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1.5px solid var(--border);
+    position: relative;
+  }
+
+  .photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+  .photo-thumb .remove-photo {
+    position: absolute;
+    top: 4px; right: 4px;
+    background: rgba(0,0,0,0.6);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 20px; height: 20px;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* REVIEW SECTION */
+  .review-block {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .review-block-header {
+    background: var(--cream-dark);
+    padding: 10px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .review-block-header h4 {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-mid);
+  }
+
+  .review-block-header button {
+    font-size: 11px;
+    background: none;
+    border: none;
+    color: var(--gold);
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  .review-table { width: 100%; border-collapse: collapse; }
+  .review-table td { padding: 9px 16px; font-size: 13px; border-bottom: 1px solid #f0ece5; }
+  .review-table tr:last-child td { border-bottom: none; }
+  .review-table td:first-child { color: var(--text-light); width: 38%; font-weight: 500; }
+  .review-table td:last-child { color: var(--text-dark); }
+
+  /* NAV BUTTONS */
+  .form-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .btn-prev, .btn-next {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 4px;
+    padding: 10px 22px;
+    transition: all 0.15s;
+  }
+
+  .btn-prev { background: transparent; border: 1.5px solid var(--border); color: var(--text-mid); }
+  .btn-prev:hover { border-color: var(--text-mid); color: var(--text-dark); }
+  .btn-next { background: var(--navy); border: 1.5px solid var(--navy); color: white; }
+  .btn-next:hover { background: var(--navy-light); }
+  .btn-next.final { background: var(--gold); border-color: var(--gold); color: var(--navy); }
+  .btn-next.final:hover { background: var(--gold-light); }
+
+  .step-indicator { font-size: 12px; color: var(--text-light); }
+
+  /* CHECKBOX ROW */
+  .checkbox-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .checkbox-row input { width: auto; }
+  .checkbox-row label { font-size: 13px; text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--text-dark); cursor: pointer; }
+
+  /* ===== E-DENTIKIT ===== */
+  .edentikit-prompt {
+    margin: 1.5rem 0;
+    background: linear-gradient(135deg, #0d1b2a 0%, #1a2f45 100%);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .edentikit-prompt-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.25rem;
+    gap: 1rem;
+  }
+
+  .edentikit-prompt-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--gold-light);
+    margin-bottom: 3px;
+  }
+
+  .edentikit-prompt-sub {
+    font-size: 12px;
+    color: #8faec8;
+    line-height: 1.4;
+  }
+
+  .btn-edentikit {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    background: var(--gold);
+    color: var(--navy);
+    border: none;
+    border-radius: 4px;
+    padding: 9px 18px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+
+  .btn-edentikit:hover { background: var(--gold-light); }
+
+  #edentikit-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 1.25rem 1rem;
+  }
+
+  .ek-card {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(201,151,58,0.4);
+    border-radius: 5px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .ek-card:hover { background: rgba(255,255,255,0.14); }
+
+  .ek-card-icon { font-size: 18px; }
+
+  .ek-card-info { flex: 1; }
+
+  .ek-card-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gold-light);
+  }
+
+  .ek-card-sub {
+    font-size: 11px;
+    color: #8faec8;
+    margin-top: 1px;
+  }
+
+  .ek-card-edit {
+    font-size: 11px;
+    color: #5a8a9f;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px 6px;
+  }
+
+  .ek-card-remove {
+    font-size: 11px;
+    color: #7a4040;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px 6px;
+  }
+
+  /* MODAL OVERLAY */
+  #edentikit-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 12, 22, 0.75);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  #edentikit-overlay.open { display: flex; }
+
+  #edentikit-modal {
+    background: var(--cream);
+    border-radius: 8px;
+    width: 100%;
+    max-width: 700px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.4);
+  }
+
+  .ek-header {
+    background: var(--navy);
+    padding: 0 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    border-bottom: 2px solid var(--gold);
+    flex-shrink: 0;
+    height: 56px;
+  }
+
+  .ek-logo {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--gold-light);
+    letter-spacing: 0.04em;
+    margin-right: auto;
+  }
+
+  .ek-logo span { font-family: 'IBM Plex Mono', monospace; }
+
+  .ek-tabs { display: flex; gap: 4px; }
+
+  .ek-tab {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 6px 14px;
+    border-radius: 4px;
+    border: 1.5px solid transparent;
+    background: transparent;
+    color: #8faec8;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .ek-tab:hover { color: var(--gold-light); border-color: rgba(201,151,58,0.3); }
+  .ek-tab.active { background: rgba(201,151,58,0.15); color: var(--gold-light); border-color: rgba(201,151,58,0.5); }
+
+  .ek-close {
+    background: none;
+    border: none;
+    color: #5a7890;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 3px;
+    transition: color 0.15s;
+  }
+
+  .ek-close:hover { color: white; }
+
+  .ek-body {
+    overflow-y: auto;
+    padding: 1.25rem;
+    flex: 1;
+  }
+
+  .ek-section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-light);
+    background: var(--cream-dark);
+    padding: 5px 10px;
+    border-radius: 3px;
+    margin: 1rem 0 0.75rem;
+    border-left: 3px solid var(--gold);
+  }
+
+  .ek-section-label:first-child { margin-top: 0; }
+
+  .ek-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 16px;
+    margin-bottom: 0.5rem;
+  }
+
+  .ek-grid.ek-trio { grid-template-columns: 1fr 1fr 1fr; }
+
+  .ek-field { display: flex; flex-direction: column; gap: 4px; }
+  .ek-field.ek-span2 { grid-column: span 2; }
+  .ek-field.ek-span3 { grid-column: span 3; }
+
+  .ek-field label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-mid);
+  }
+
+  .ek-field input, .ek-field select, .ek-field textarea {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    padding: 7px 10px;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    background: var(--white);
+    color: var(--text-dark);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .ek-field input:focus, .ek-field select:focus, .ek-field textarea:focus {
+    border-color: var(--gold);
+  }
+
+  .ek-field textarea { resize: vertical; min-height: 60px; }
+
+  .ek-footer {
+    background: var(--cream-dark);
+    padding: 12px 1.25rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  /* ===== PRINT STYLES ===== */
+  @media print {
+    @page {
+      size: A4;
+      margin: 20mm 18mm;
+    }
+
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+
+    body { background: white; }
+    header, aside, .form-nav, .btn-print, #app-ui { display: none !important; }
+    #print-doc { display: block !important; }
+
+    .print-header {
+      border-bottom: 2px solid #0d1b2a;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .print-org h1 { font-size: 20px; font-weight: 700; color: #0d1b2a; }
+    .print-org p { font-size: 10px; color: #666; text-transform: uppercase; letter-spacing: 0.06em; }
+
+    .print-ref { text-align: right; }
+    .print-ref .ref-num { font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #0d1b2a; font-weight: 600; }
+    .print-ref p { font-size: 10px; color: #666; }
+
+    .print-section { margin-bottom: 14px; page-break-inside: avoid; }
+    .print-section-title {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: white;
+      background: #0d1b2a;
+      padding: 4px 8px;
+      margin-bottom: 6px;
+    }
+
+    .print-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid #ddd; }
+    .print-grid.full { grid-template-columns: 1fr; }
+    .print-cell { padding: 6px 10px; border-bottom: 1px solid #eee; border-right: 1px solid #eee; }
+    .print-cell:nth-child(even) { border-right: none; }
+    .print-cell .field-label { font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #888; margin-bottom: 2px; }
+    .print-cell .field-value { font-size: 11px; color: #0d1b2a; }
+    .print-cell.full-width { grid-column: span 2; border-right: none; }
+
+    .print-photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+    .print-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid #ddd; }
+
+    .print-signature-block {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #ddd;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+    }
+
+    .sig-line { border-bottom: 1px solid #0d1b2a; height: 36px; margin-bottom: 4px; }
+    .sig-label { font-size: 9px; color: #888; text-transform: uppercase; letter-spacing: 0.06em; }
+
+    .print-disclaimer {
+      margin-top: 14px;
+      padding: 8px;
+      background: #f7f4ee;
+      border: 1px solid #ddd;
+      font-size: 8px;
+      color: #666;
+      line-height: 1.5;
+    }
+
+    .print-footer {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      border-top: 1px solid #ddd;
+      padding-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 8px;
+      color: #888;
+    }
+  }
+
+  #print-doc { display: none; }
+</style>
+</head>
+<body>
+
+<!-- ===== APP UI ===== -->
+<div id="app-ui">
+
+<header>
+  <div class="header-badge">🛡️</div>
+  <div>
+    <h1>Incident Report Dashboard</h1>
+    <p>Prepare your official report for police or insurance</p>
+  </div>
+  <div class="header-right">
+    <span id="save-indicator" style="font-size:11px; color:#8faec8; opacity:0; transition: opacity 0.4s; letter-spacing:0.04em;"></span>
+    <button class="btn-print" style="background:transparent; border:1.5px solid #3d5e7a; color:#8faec8;" onclick="clearSavedData()" title="Clear all and start over">↺ Clear</button>
+    <button class="btn-print" id="btn-print-main" onclick="generateAndPrint()">
+      🖨 Generate Report
+    </button>
+  </div>
+</header>
+
+<div class="app-body">
+
+<aside>
+  <p class="sidebar-label">Report Sections</p>
+  <ul class="step-nav" id="step-nav">
+    <li><button onclick="goToStep(1)" data-step="1" class="active">
+      <span class="step-num">1</span>
+      <span class="step-text">
+        <span class="step-title">Report Type</span>
+        <span class="step-desc">Crime or accident?</span>
+      </span>
+    </button></li>
+    <li><button onclick="goToStep(2)" data-step="2">
+      <span class="step-num">2</span>
+      <span class="step-text">
+        <span class="step-title">Incident Details</span>
+        <span class="step-desc">When, where, what happened</span>
+      </span>
+    </button></li>
+    <li><button onclick="goToStep(3)" data-step="3">
+      <span class="step-num">3</span>
+      <span class="step-text">
+        <span class="step-title">People Involved</span>
+        <span class="step-desc">Your info & witnesses</span>
+      </span>
+    </button></li>
+    <li><button onclick="goToStep(4)" data-step="4">
+      <span class="step-num">4</span>
+      <span class="step-text">
+        <span class="step-title">Evidence & Photos</span>
+        <span class="step-desc">Attach supporting files</span>
+      </span>
+    </button></li>
+    <li><button onclick="goToStep(5)" data-step="5">
+      <span class="step-num">5</span>
+      <span class="step-text">
+        <span class="step-title">Review & Print</span>
+        <span class="step-desc">Final check & export</span>
+      </span>
+    </button></li>
+  </ul>
+</aside>
+
+<main>
+
+<!-- STEP 1: Report Type -->
+<div class="section active" id="step-1">
+  <div class="section-header">
+    <h2>What type of report are you filing?</h2>
+    <p>Select the category that best describes your incident. This determines which fields appear.</p>
+  </div>
+
+  <div class="type-grid">
+    <div class="type-card" id="type-crime" onclick="selectType('crime')">
+      <span class="type-icon">🚨</span>
+      <h3>Criminal Incident</h3>
+      <p>Theft, burglary, assault, vandalism, fraud, robbery, or any act of crime against you or your property.</p>
+      <span class="check-badge">✓</span>
+    </div>
+    <div class="type-card" id="type-vehicle" onclick="selectType('vehicle')">
+      <span class="type-icon">🚗</span>
+      <h3>Vehicle Accident</h3>
+      <p>Road traffic collision, hit-and-run, parking damage, or any vehicle-related incident for insurance claims.</p>
+      <span class="check-badge">✓</span>
+    </div>
+    <div class="type-card" id="type-property" onclick="selectType('property')">
+      <span class="type-icon">🏠</span>
+      <h3>Property Damage</h3>
+      <p>Damage to your home, business, or belongings due to an external event — fire, flood, accident, or vandalism.</p>
+      <span class="check-badge">✓</span>
+    </div>
+    <div class="type-card" id="type-personal" onclick="selectType('personal')">
+      <span class="type-icon">🏥</span>
+      <h3>Personal Injury</h3>
+      <p>Physical injury sustained due to another person's negligence, a workplace incident, or a public accident.</p>
+      <span class="check-badge">✓</span>
+    </div>
+  </div>
+
+  <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+    <div class="field">
+      <label>Intended Recipient</label>
+      <select id="recipient">
+        <option value="">Select destination...</option>
+        <option value="police">Police / Law Enforcement</option>
+        <option value="insurance">Insurance Company</option>
+        <option value="both">Both Police &amp; Insurance</option>
+        <option value="employer">Employer / HR Department</option>
+        <option value="legal">Legal Representative</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Report Reference (optional)</label>
+      <input type="text" id="ref-num" placeholder="e.g. Your claim or case number">
+    </div>
+  </div>
+
+  <div class="form-nav">
+    <span></span>
+    <span class="step-indicator">Step 1 of 5</span>
+    <button class="btn-next" onclick="nextStep(1)">Continue →</button>
+  </div>
+</div>
+
+<!-- STEP 2: Incident Details -->
+<div class="section" id="step-2">
+  <div class="section-header">
+    <h2>Incident details</h2>
+    <p>Record exactly what happened — be as precise as possible. Dates, times, and locations are critical.</p>
+  </div>
+
+  <div class="form-grid">
+    <div class="field">
+      <label>Date of Incident *</label>
+      <input type="date" id="inc-date">
+    </div>
+    <div class="field">
+      <label>Time of Incident *</label>
+      <input type="time" id="inc-time">
+    </div>
+    <div class="field">
+      <label>Date Reported</label>
+      <input type="date" id="report-date">
+    </div>
+    <div class="field">
+      <label>Time Reported</label>
+      <input type="time" id="report-time">
+    </div>
+  </div>
+
+  <div class="form-section-title">Location</div>
+
+  <div class="form-grid">
+    <div class="field span2">
+      <label>Street Address / Location Description *</label>
+      <input type="text" id="loc-address" placeholder="e.g. 14 Main Street, or Corner of Oak Ave & 5th">
+    </div>
+    <div class="field">
+      <label>City / Town</label>
+      <input type="text" id="loc-city">
+    </div>
+    <div class="field">
+      <label>Province / State / Region</label>
+      <input type="text" id="loc-region">
+    </div>
+  </div>
+
+  <div class="form-section-title">What Happened</div>
+
+  <div class="form-grid full">
+    <div class="field">
+      <label>Summary (one sentence) *</label>
+      <input type="text" id="inc-summary" placeholder="Brief one-line description of the incident">
+    </div>
+    <div class="field">
+      <label>Detailed Account *</label>
+      <textarea id="inc-detail" rows="5" placeholder="Describe exactly what happened in your own words. Include sequence of events, what was said, actions taken, and anything unusual you noticed."></textarea>
+    </div>
+  </div>
+
+  <!-- CRIME-SPECIFIC FIELDS -->
+  <div id="crime-fields" style="display:none;">
+    <div class="form-section-title">Crime-Specific Information</div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Type of Crime</label>
+        <select id="crime-type">
+          <option value="">Select...</option>
+          <option>Theft / Pickpocketing</option>
+          <option>Burglary / Break-in</option>
+          <option>Robbery (with force)</option>
+          <option>Assault / Battery</option>
+          <option>Vandalism / Malicious damage</option>
+          <option>Fraud / Scam</option>
+          <option>Cybercrime</option>
+          <option>Harassment / Stalking</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Estimated Value of Loss (ZAR)</label>
+        <input type="number" id="crime-value" placeholder="0">
+      </div>
+      <div class="field span2">
+        <label>Items Stolen / Damaged (list each item)</label>
+        <textarea id="crime-items" placeholder="e.g. iPhone 15 Pro (black, 256GB), Louis Vuitton wallet containing R2,000 cash and 2 bank cards..."></textarea>
+      </div>
+      <div class="field span2">
+        <label>Suspect Description (if known)</label>
+        <textarea id="crime-suspect" placeholder="Age, height, build, clothing, distinguishing features, vehicle, direction of travel..."></textarea>
+      </div>
+    </div>
+    <div class="checkbox-row"><input type="checkbox" id="crime-weapon"> <label for="crime-weapon">A weapon was displayed or used</label></div>
+    <div class="checkbox-row"><input type="checkbox" id="crime-cctv"> <label for="crime-cctv">CCTV cameras may have captured the incident</label></div>
+    <div class="checkbox-row"><input type="checkbox" id="crime-police-notified"> <label for="crime-police-notified">Police have already been notified at the scene</label></div>
+  </div>
+
+  <!-- VEHICLE-SPECIFIC FIELDS -->
+  <div id="vehicle-fields" style="display:none;">
+    <div class="form-section-title">Vehicle Information — Your Vehicle</div>
+    <div class="form-grid trio">
+      <div class="field"><label>Make</label><input type="text" id="v1-make" placeholder="e.g. Toyota"></div>
+      <div class="field"><label>Model</label><input type="text" id="v1-model" placeholder="e.g. Corolla"></div>
+      <div class="field"><label>Year</label><input type="text" id="v1-year" placeholder="e.g. 2021"></div>
+      <div class="field"><label>Colour</label><input type="text" id="v1-colour"></div>
+      <div class="field"><label>Registration / License Plate</label><input type="text" id="v1-reg"></div>
+      <div class="field"><label>Insurer &amp; Policy No.</label><input type="text" id="v1-insurer"></div>
+    </div>
+    <div class="form-section-title">Other Vehicle (if applicable)</div>
+    <div class="form-grid trio">
+      <div class="field"><label>Make</label><input type="text" id="v2-make"></div>
+      <div class="field"><label>Model</label><input type="text" id="v2-model"></div>
+      <div class="field"><label>Registration</label><input type="text" id="v2-reg"></div>
+      <div class="field"><label>Other Driver Name</label><input type="text" id="v2-driver"></div>
+      <div class="field"><label>Other Driver Phone</label><input type="text" id="v2-phone"></div>
+      <div class="field"><label>Other Driver Insurer</label><input type="text" id="v2-insurer"></div>
+    </div>
+    <div class="checkbox-row"><input type="checkbox" id="v-hitrun"> <label for="v-hitrun">Hit-and-run — other party fled</label></div>
+    <div class="checkbox-row"><input type="checkbox" id="v-injuries"> <label for="v-injuries">Injuries sustained (detail in personal injury section)</label></div>
+    <div class="checkbox-row"><input type="checkbox" id="v-police-scene"> <label for="v-police-scene">Traffic police attended the scene</label></div>
+  </div>
+
+  <!-- PROPERTY-SPECIFIC FIELDS -->
+  <div id="property-fields" style="display:none;">
+    <div class="form-section-title">Property Information</div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Type of Property</label>
+        <select id="prop-type">
+          <option value="">Select...</option>
+          <option>Residential home</option>
+          <option>Apartment / flat</option>
+          <option>Business premises</option>
+          <option>Vehicle / contents</option>
+          <option>Storage unit</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Estimated Damage Value (ZAR)</label>
+        <input type="number" id="prop-value" placeholder="0">
+      </div>
+      <div class="field span2">
+        <label>Nature of Damage</label>
+        <textarea id="prop-damage" placeholder="Describe what was damaged, extent of damage, and cause..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- PERSONAL INJURY FIELDS -->
+  <div id="personal-fields" style="display:none;">
+    <div class="form-section-title">Injury Details</div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Nature of Injury</label>
+        <input type="text" id="inj-nature" placeholder="e.g. Fractured left wrist, soft tissue neck injury">
+      </div>
+      <div class="field">
+        <label>Medical Facility Attended</label>
+        <input type="text" id="inj-hospital" placeholder="Hospital or clinic name">
+      </div>
+      <div class="field span2">
+        <label>Circumstances Leading to Injury</label>
+        <textarea id="inj-circumstances" placeholder="How did the injury occur? Who was responsible?"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-nav">
+    <button class="btn-prev" onclick="prevStep(2)">← Back</button>
+    <span class="step-indicator">Step 2 of 5</span>
+    <button class="btn-next" onclick="nextStep(2)">Continue →</button>
+  </div>
+</div>
+
+<!-- STEP 3: People Involved -->
+<div class="section" id="step-3">
+  <div class="section-header">
+    <h2>People involved</h2>
+    <p>Your personal information and details of any witnesses.</p>
+  </div>
+
+  <div class="form-section-title">Your Information (Complainant / Claimant)</div>
+  <div class="form-grid">
+    <div class="field">
+      <label>Full Name *</label>
+      <input type="text" id="p-name">
+    </div>
+    <div class="field">
+      <label>ID / Passport Number</label>
+      <input type="text" id="p-id">
+    </div>
+    <div class="field">
+      <label>Phone Number *</label>
+      <input type="tel" id="p-phone">
+    </div>
+    <div class="field">
+      <label>Email Address</label>
+      <input type="email" id="p-email">
+    </div>
+    <div class="field span2">
+      <label>Residential Address</label>
+      <input type="text" id="p-address">
+    </div>
+  </div>
+
+  <div class="form-section-title">Witnesses</div>
+  <div class="witness-rows" id="witness-rows">
+    <div class="witness-row" id="w-0">
+      <div class="field"><label>Full Name</label><input type="text" placeholder="Witness name" class="w-name"></div>
+      <div class="field"><label>Phone</label><input type="text" placeholder="Phone number" class="w-phone"></div>
+      <div class="field"><label>Relationship</label><input type="text" placeholder="e.g. Bystander" class="w-rel"></div>
+      <button class="btn-remove" onclick="removeWitness(this)" title="Remove">✕</button>
+    </div>
+  </div>
+  <button class="btn-add" onclick="addWitness()">+ Add Witness</button>
+
+  <!-- E-DENTIKIT SECTION -->
+  <div class="edentikit-prompt">
+    <div class="edentikit-prompt-inner">
+      <div>
+        <p class="edentikit-prompt-title">🔍 E-dentikit — Describe suspects or vehicles</p>
+        <p class="edentikit-prompt-sub">Do you have a description of a person or vehicle involved? Build a detailed profile for police or insurance.</p>
+      </div>
+      <button class="btn-edentikit" onclick="openEdentikit(null, null)">+ Open E-dentikit</button>
+    </div>
+    <div id="edentikit-cards"></div>
+  </div>
+
+  <div class="form-section-title">Official Response</div>
+  <div class="form-grid">
+    <div class="field">
+      <label>Officer / Agent Name</label>
+      <input type="text" id="off-name" placeholder="Name of attending officer or agent">
+    </div>
+    <div class="field">
+      <label>Badge / Employee Number</label>
+      <input type="text" id="off-badge">
+    </div>
+    <div class="field">
+      <label>Station / Office</label>
+      <input type="text" id="off-station">
+    </div>
+    <div class="field">
+      <label>Case / Claim Number Issued</label>
+      <input type="text" id="off-case">
+    </div>
+  </div>
+
+  <div class="form-nav">
+    <button class="btn-prev" onclick="prevStep(3)">← Back</button>
+    <span class="step-indicator">Step 3 of 5</span>
+    <button class="btn-next" onclick="nextStep(3)">Continue →</button>
+  </div>
+</div>
+
+<!-- STEP 4: Evidence -->
+<div class="section" id="step-4">
+  <div class="section-header">
+    <h2>Evidence &amp; supporting materials</h2>
+    <p>Attach photos and describe physical evidence. Images will be included in the printed report.</p>
+  </div>
+
+  <div class="upload-zone" onclick="document.getElementById('file-input').click()">
+    <p style="font-size:28px; margin-bottom:8px;">📎</p>
+    <p><strong>Click to attach photos or documents</strong></p>
+    <p>JPG, PNG, GIF supported — multiple files allowed</p>
+  </div>
+  <input type="file" id="file-input" accept="image/*" multiple onchange="handleFiles(event)">
+
+  <div class="photo-gallery" id="photo-gallery"></div>
+
+  <div class="form-section-title">Evidence Checklist</div>
+  <div style="background: white; border: 1px solid var(--border); border-radius: 6px; padding: 1rem 1.25rem; margin-bottom: 1.5rem;">
+    <div class="checkbox-row"><input type="checkbox" id="ev-photos"> <label for="ev-photos">Photos / video taken at the scene</label></div>
+    <div class="checkbox-row"><input type="checkbox" id="ev-receipts"> <label for="ev-receipts">Receipts or proof of ownership for damaged/stolen items</label></div>
+    <div class="checkbox-row"><input type="checkbox" id="ev-medical"> <label for="ev-medical">Medical reports or hospital records</label></div>
+    <div class="checkbox-row"><input type="checkbox" id="ev-cctv"> <label for="ev-cctv">CCTV or dashcam footage preserved</label></div>
+    <div class="checkbox-row"><input type="checkbox" id="ev-statements"> <label for="ev-statements">Written statements from witnesses obtained</label></div>
+    <div class="checkbox-row"><input type="checkbox" id="ev-police-report"> <label for="ev-police-report">Official police case number (CAS number) obtained</label></div>
+  </div>
+
+  <div class="form-grid full">
+    <div class="field">
+      <label>Additional Evidence Notes</label>
+      <textarea id="ev-notes" rows="3" placeholder="Describe any other evidence, where it is stored, or actions you have taken to preserve it..."></textarea>
+    </div>
+  </div>
+
+  <div class="form-nav">
+    <button class="btn-prev" onclick="prevStep(4)">← Back</button>
+    <span class="step-indicator">Step 4 of 5</span>
+    <button class="btn-next" onclick="nextStep(4)">Continue →</button>
+  </div>
+</div>
+
+<!-- STEP 5: Review & Print -->
+<div class="section" id="step-5">
+  <div class="section-header">
+    <h2>Review &amp; generate report</h2>
+    <p>Check all details before printing. Click any section header to go back and edit.</p>
+  </div>
+
+  <div id="review-content"></div>
+
+  <div style="background: #fdf8ee; border: 1px solid var(--gold); border-radius: 6px; padding: 1rem 1.25rem; margin-bottom: 1.5rem;">
+    <p style="font-size: 13px; color: var(--navy); font-weight: 600; margin-bottom: 4px;">⚠️ Before printing</p>
+    <p style="font-size: 12px; color: var(--text-mid); line-height: 1.6;">Review all information carefully. Ensure dates, times, and names are correct. You will be asked to sign the printed copy — a false declaration may have legal consequences.</p>
+  </div>
+
+  <div class="form-nav">
+    <button class="btn-prev" onclick="prevStep(5)">← Back</button>
+    <span class="step-indicator">Step 5 of 5</span>
+    <button class="btn-next final" onclick="generateAndPrint()">🖨 Print Report</button>
+  </div>
+</div>
+
+</main>
+</div>
+</div>
+
+<!-- ===== E-DENTIKIT MODAL ===== -->
+<div id="edentikit-overlay" onclick="closeEdentikitIfOutside(event)">
+  <div id="edentikit-modal">
+    <div class="ek-header">
+      <div class="ek-logo">🔍 <span>E-dentikit</span></div>
+      <div class="ek-tabs">
+        <button class="ek-tab active" id="ek-tab-person" onclick="switchEkTab('person')">👤 Person</button>
+        <button class="ek-tab" id="ek-tab-vehicle" onclick="switchEkTab('vehicle')">🚗 Vehicle</button>
+      </div>
+      <button class="ek-close" onclick="closeEdentikit()">✕</button>
+    </div>
+
+    <!-- PERSON TAB -->
+    <div class="ek-body" id="ek-body-person">
+      <div class="ek-section-label">Identity</div>
+      <div class="ek-grid">
+        <div class="ek-field ek-span2"><label>Name / Alias (if known)</label><input type="text" id="ek-p-name" placeholder="e.g. John Doe, or 'unknown'"></div>
+        <div class="ek-field"><label>Role in Incident</label>
+          <select id="ek-p-role">
+            <option value="">Select...</option>
+            <option>Suspect</option>
+            <option>Perpetrator</option>
+            <option>Accomplice</option>
+            <option>Other Party</option>
+            <option>Unknown</option>
+          </select>
+        </div>
+        <div class="ek-field"><label>Sex</label>
+          <select id="ek-p-sex">
+            <option value="">Select...</option>
+            <option>Male</option>
+            <option>Female</option>
+            <option>Unknown</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="ek-section-label">Physical Description</div>
+      <div class="ek-grid ek-trio">
+        <div class="ek-field">
+          <label>Estimated Age</label>
+          <select id="ek-p-age">
+            <option value="">Select range...</option>
+            <option>Under 18</option>
+            <option>18–25</option>
+            <option>26–35</option>
+            <option>36–45</option>
+            <option>46–55</option>
+            <option>56–65</option>
+            <option>Over 65</option>
+            <option>Unknown</option>
+          </select>
+        </div>
+        <div class="ek-field">
+          <label>Height</label>
+          <select id="ek-p-height">
+            <option value="">Select range...</option>
+            <option>Very short (under 1.5m)</option>
+            <option>Short (1.5m – 1.6m)</option>
+            <option>Average (1.6m – 1.75m)</option>
+            <option>Tall (1.75m – 1.9m)</option>
+            <option>Very tall (over 1.9m)</option>
+            <option>Unknown</option>
+          </select>
+        </div>
+        <div class="ek-field">
+          <label>Build</label>
+          <select id="ek-p-build">
+            <option value="">Select...</option>
+            <option>Slim / thin</option>
+            <option>Average / medium</option>
+            <option>Athletic / muscular</option>
+            <option>Stocky / heavy-set</option>
+            <option>Overweight / large</option>
+            <option>Unknown</option>
+          </select>
+        </div>
+        <div class="ek-field">
+          <label>Skin Tone</label>
+          <select id="ek-p-skin">
+            <option value="">Select...</option>
+            <option>Very light / pale</option>
+            <option>Light / fair</option>
+            <option>Medium / olive</option>
+            <option>Medium brown</option>
+            <option>Dark brown</option>
+            <option>Very dark</option>
+            <option>Unknown</option>
+          </select>
+        </div>
+        <div class="ek-field">
+          <label>Hair Colour</label>
+          <select id="ek-p-haircolor">
+            <option value="">Select...</option>
+            <option>Black</option>
+            <option>Dark brown</option>
+            <option>Light brown</option>
+            <option>Blonde</option>
+            <option>Red / auburn</option>
+            <option>Grey / white</option>
+            <option>Dyed / unnatural colour</option>
+            <option>Bald / shaved</option>
+            <option>Unknown</option>
+          </select>
+        </div>
+        <div class="ek-field">
+          <label>Hair Style</label>
+          <select id="ek-p-hairstyle">
+            <option value="">Select...</option>
+            <option>Short / cropped</option>
+            <option>Medium length</option>
+            <option>Long (past shoulders)</option>
+            <option>Shaved / bald</option>
+            <option>Afro / natural</option>
+            <option>Dreadlocks</option>
+            <option>Braids / cornrows</option>
+            <option>Ponytail / tied back</option>
+            <option>Curly</option>
+            <option>Unknown</option>
+          </select>
+        </div>
+        <div class="ek-field">
+          <label>Facial Hair</label>
+          <select id="ek-p-facial">
+            <option value="">Select...</option>
+            <option>None / clean-shaven</option>
+            <option>Stubble</option>
+            <option>Moustache</option>
+            <option>Beard (short)</option>
+            <option>Beard (full / long)</option>
+            <option>Goatee</option>
+            <option>Unknown</option>
+          </select>
+        </div>
+        <div class="ek-field">
+          <label>Eye Colour</label>
+          <select id="ek-p-eyes">
+            <option value="">Select...</option>
+            <option>Brown</option>
+            <option>Dark / black</option>
+            <option>Green</option>
+            <option>Blue</option>
+            <option>Grey</option>
+            <option>Hazel</option>
+            <option>Unknown</option>
+          </select>
+        </div>
+        <div class="ek-field">
+          <label>Complexion</label>
+          <select id="ek-p-complexion">
+            <option value="">Select...</option>
+            <option>Clear / smooth</option>
+            <option>Freckled</option>
+            <option>Scarred / pockmarked</option>
+            <option>Wrinkled / aged</option>
+            <option>Unknown</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="ek-section-label">Clothing &amp; Appearance at Time of Incident</div>
+      <div class="ek-grid">
+        <div class="ek-field"><label>Top / Shirt</label><input type="text" id="ek-p-top" placeholder="e.g. Red hoodie, black t-shirt"></div>
+        <div class="ek-field"><label>Bottom / Trousers</label><input type="text" id="ek-p-bottom" placeholder="e.g. Blue jeans, grey tracksuit"></div>
+        <div class="ek-field"><label>Footwear</label><input type="text" id="ek-p-shoes" placeholder="e.g. White takkies, black boots"></div>
+        <div class="ek-field"><label>Headwear</label><input type="text" id="ek-p-hat" placeholder="e.g. Black beanie, baseball cap"></div>
+      </div>
+
+      <div class="ek-section-label">Distinguishing Marks &amp; Features</div>
+      <div class="ek-grid">
+        <div class="ek-field ek-span2">
+          <label>Tattoos</label>
+          <input type="text" id="ek-p-tattoos" placeholder="e.g. Dragon tattoo on left forearm, 'love' on neck">
+        </div>
+        <div class="ek-field ek-span2">
+          <label>Scars / Birthmarks / Other Marks</label>
+          <input type="text" id="ek-p-scars" placeholder="e.g. Long scar on right cheek, birthmark on left hand">
+        </div>
+        <div class="ek-field ek-span2">
+          <label>Piercings / Jewellery</label>
+          <input type="text" id="ek-p-piercings" placeholder="e.g. Gold chain necklace, nose ring, earrings">
+        </div>
+        <div class="ek-field ek-span2">
+          <label>Any Other Distinguishing Features or Notes</label>
+          <textarea id="ek-p-other" rows="2" placeholder="Accent, speech patterns, gait, glasses, disability, anything else notable..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- VEHICLE TAB -->
+    <div class="ek-body" id="ek-body-vehicle" style="display:none;">
+      <div class="ek-section-label">Vehicle Identity</div>
+      <div class="ek-grid ek-trio">
+        <div class="ek-field"><label>Make</label><input type="text" id="ek-v-make" placeholder="e.g. Toyota, BMW, VW"></div>
+        <div class="ek-field"><label>Model</label><input type="text" id="ek-v-model" placeholder="e.g. Hilux, 3 Series, Polo"></div>
+        <div class="ek-field"><label>Year / Era</label>
+          <select id="ek-v-year">
+            <option value="">Approx. year...</option>
+            <option>2020s (2020–present)</option>
+            <option>2010s (2010–2019)</option>
+            <option>2000s (2000–2009)</option>
+            <option>1990s</option>
+            <option>1980s or older</option>
+            <option>Unknown</option>
+          </select>
+        </div>
+        <div class="ek-field"><label>Body Type</label>
+          <select id="ek-v-body">
+            <option value="">Select...</option>
+            <option>Sedan / saloon</option>
+            <option>Hatchback</option>
+            <option>SUV / 4x4</option>
+            <option>Bakkie / pickup</option>
+            <option>Minibus / taxi</option>
+            <option>Van / panel van</option>
+            <option>Station wagon / estate</option>
+            <option>Coupe</option>
+            <option>Convertible</option>
+            <option>Motorcycle / scooter</option>
+            <option>Truck / lorry</option>
+            <option>Bus / coach</option>
+            <option>Unknown</option>
+          </select>
+        </div>
+        <div class="ek-field"><label>Colour (Primary)</label>
+          <select id="ek-v-colour1">
+            <option value="">Select...</option>
+            <option>White</option>
+            <option>Silver / grey</option>
+            <option>Black</option>
+            <option>Dark blue / navy</option>
+            <option>Light blue</option>
+            <option>Red</option>
+            <option>Dark red / maroon</option>
+            <option>Green</option>
+            <option>Yellow</option>
+            <option>Orange</option>
+            <option>Brown / bronze</option>
+            <option>Gold / champagne</option>
+            <option>Purple</option>
+            <option>Unknown</option>
+          </select>
+        </div>
+        <div class="ek-field"><label>Colour (Secondary / Trim)</label>
+          <input type="text" id="ek-v-colour2" placeholder="e.g. Black roof, white stripe">
+        </div>
+      </div>
+
+      <div class="ek-section-label">Registration &amp; Identification</div>
+      <div class="ek-grid">
+        <div class="ek-field"><label>Number Plate (full or partial)</label><input type="text" id="ek-v-plate" placeholder="e.g. CA 123 456 or partial: CA 1??"></div>
+        <div class="ek-field"><label>Province / Issuing Region</label>
+          <select id="ek-v-province">
+            <option value="">Select...</option>
+            <option>Western Cape (CA)</option>
+            <option>Gauteng (GP)</option>
+            <option>KwaZulu-Natal (ND / NP)</option>
+            <option>Eastern Cape (EC)</option>
+            <option>Free State (FS)</option>
+            <option>Limpopo (L)</option>
+            <option>Mpumalanga (MP)</option>
+            <option>North West (NW)</option>
+            <option>Northern Cape (NC)</option>
+            <option>Foreign / out-of-country</option>
+            <option>Unknown</option>
+          </select>
+        </div>
+        <div class="ek-field"><label>Plate Condition</label>
+          <select id="ek-v-plate-cond">
+            <option value="">Select...</option>
+            <option>Clearly visible / normal</option>
+            <option>Partially obscured</option>
+            <option>Damaged / bent</option>
+            <option>Covered / hidden</option>
+            <option>Appeared false / tampered</option>
+            <option>No plate visible</option>
+          </select>
+        </div>
+        <div class="ek-field"><label>Role in Incident</label>
+          <select id="ek-v-role">
+            <option value="">Select...</option>
+            <option>Suspect's / perpetrator's vehicle</option>
+            <option>Getaway vehicle</option>
+            <option>Other party in accident</option>
+            <option>Hit-and-run vehicle</option>
+            <option>Witness vehicle</option>
+            <option>Unknown role</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="ek-section-label">Condition &amp; Identifying Marks</div>
+      <div class="ek-grid">
+        <div class="ek-field"><label>Overall Condition</label>
+          <select id="ek-v-condition">
+            <option value="">Select...</option>
+            <option>New / pristine</option>
+            <option>Good / well-maintained</option>
+            <option>Average / some wear</option>
+            <option>Poor / visibly damaged</option>
+            <option>Heavily damaged / wreck</option>
+          </select>
+        </div>
+        <div class="ek-field"><label>Pre-existing Damage (before incident)</label>
+          <input type="text" id="ek-v-predamage" placeholder="e.g. Dent on rear left door, cracked windscreen">
+        </div>
+        <div class="ek-field ek-span2"><label>Stickers, Markings or Modifications</label>
+          <input type="text" id="ek-v-marks" placeholder="e.g. Taxi association sticker, aftermarket rims, roof rack, tow bar, bull bar">
+        </div>
+        <div class="ek-field ek-span2"><label>Direction of Travel / Last Seen</label>
+          <input type="text" id="ek-v-direction" placeholder="e.g. Travelling north on Main Road, turned left into Oak Ave, last seen near Waterfront">
+        </div>
+        <div class="ek-field ek-span2"><label>Additional Notes</label>
+          <textarea id="ek-v-notes" rows="2" placeholder="Any other details — sounds (exhaust, engine), speed, number of occupants, unusual behaviour..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="ek-footer">
+      <span id="ek-editing-note" style="font-size:12px; color: var(--text-light);"></span>
+      <div style="display:flex; gap:10px;">
+        <button class="btn-prev" onclick="closeEdentikit()">Cancel</button>
+        <button class="btn-next" onclick="saveEdentikit()">Save Profile →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PRINT DOCUMENT ===== -->
+<div id="print-doc"></div>
+
+<script>
+let currentStep = 1;
+let selectedType = '';
+let photos = [];
+let witnessCount = 1;
+
+const typeLabels = {
+  crime: 'Criminal Incident',
+  vehicle: 'Vehicle Accident',
+  property: 'Property Damage',
+  personal: 'Personal Injury'
+};
+
+function selectType(type) {
+  selectedType = type;
+  ['crime','vehicle','property','personal'].forEach(t => {
+    document.getElementById('type-' + t).classList.remove('selected');
+    document.getElementById(t + '-fields').style.display = 'none';
+  });
+  document.getElementById('type-' + type).classList.add('selected');
+  document.getElementById(type + '-fields').style.display = 'block';
+}
+
+function goToStep(n) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('step-' + n).classList.add('active');
+  document.querySelectorAll('.step-nav button').forEach(b => {
+    b.classList.remove('active');
+    if (parseInt(b.dataset.step) === n) b.classList.add('active');
+  });
+  currentStep = n;
+  if (n === 5) buildReview();
+}
+
+function nextStep(from) {
+  markDone(from);
+  goToStep(from + 1);
+}
+
+function prevStep(from) {
+  goToStep(from - 1);
+}
+
+function markDone(step) {
+  const btn = document.querySelector(`.step-nav button[data-step="${step}"]`);
+  if (btn) { btn.classList.add('done'); btn.classList.remove('active'); }
+}
+
+function addWitness() {
+  const row = document.createElement('div');
+  row.className = 'witness-row';
+  row.id = 'w-' + witnessCount++;
+  row.innerHTML = `
+    <div class="field"><label>Full Name</label><input type="text" placeholder="Witness name" class="w-name"></div>
+    <div class="field"><label>Phone</label><input type="text" placeholder="Phone number" class="w-phone"></div>
+    <div class="field"><label>Relationship</label><input type="text" placeholder="e.g. Bystander" class="w-rel"></div>
+    <button class="btn-remove" onclick="removeWitness(this)" title="Remove">✕</button>
+  `;
+  document.getElementById('witness-rows').appendChild(row);
+}
+
+function removeWitness(btn) {
+  btn.closest('.witness-row').remove();
+}
+
+function handleFiles(e) {
+  const files = Array.from(e.target.files);
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      photos.push(ev.target.result);
+      renderGallery();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderGallery() {
+  const g = document.getElementById('photo-gallery');
+  g.innerHTML = photos.map((src, i) => `
+    <div class="photo-thumb">
+      <img src="${src}" alt="Evidence photo ${i+1}">
+      <button class="remove-photo" onclick="removePhoto(${i})">✕</button>
+    </div>
+  `).join('');
+}
+
+function removePhoto(i) {
+  photos.splice(i, 1);
+  renderGallery();
+}
+
+function v(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+
+function buildReview() {
+  const witnesses = Array.from(document.querySelectorAll('.witness-row')).map(row => ({
+    name: row.querySelector('.w-name').value,
+    phone: row.querySelector('.w-phone').value,
+    rel: row.querySelector('.w-rel').value
+  })).filter(w => w.name);
+
+  let html = '';
+
+  html += reviewBlock('Report Classification', [
+    ['Report Type', typeLabels[selectedType] || '—'],
+    ['Intended Recipient', v('recipient') || '—'],
+    ['Reference Number', v('ref-num') || '(Not assigned yet)']
+  ], 1);
+
+  html += reviewBlock('Incident Details', [
+    ['Date of Incident', v('inc-date') || '—'],
+    ['Time of Incident', v('inc-time') || '—'],
+    ['Location', [v('loc-address'), v('loc-city'), v('loc-region')].filter(Boolean).join(', ') || '—'],
+    ['Summary', v('inc-summary') || '—'],
+    ['Detailed Account', v('inc-detail') || '—']
+  ], 2);
+
+  html += reviewBlock('Complainant / Claimant', [
+    ['Full Name', v('p-name') || '—'],
+    ['ID / Passport', v('p-id') || '—'],
+    ['Phone', v('p-phone') || '—'],
+    ['Email', v('p-email') || '—'],
+    ['Address', v('p-address') || '—']
+  ], 3);
+
+  if (witnesses.length > 0) {
+    html += reviewBlock('Witnesses', witnesses.map((w, i) => [
+      `Witness ${i+1}`, `${w.name}${w.phone ? ' — ' + w.phone : ''}${w.rel ? ' (' + w.rel + ')' : ''}`
+    ]), 3);
+  }
+
+  const evItems = [];
+  ['ev-photos','ev-receipts','ev-medical','ev-cctv','ev-statements','ev-police-report'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.checked) evItems.push(['✓', el.nextElementSibling.textContent]);
+  });
+  if (evItems.length || v('ev-notes')) {
+    if (v('ev-notes')) evItems.push(['Notes', v('ev-notes')]);
+    html += reviewBlock('Evidence & Supporting Materials', evItems.length ? evItems : [['', 'None recorded']], 4);
+  }
+
+  document.getElementById('review-content').innerHTML = html;
+}
+
+function reviewBlock(title, rows, stepNum) {
+  return `
+    <div class="review-block">
+      <div class="review-block-header">
+        <h4>${title}</h4>
+        <button onclick="goToStep(${stepNum})">Edit →</button>
+      </div>
+      <table class="review-table">
+        ${rows.map(([k,v]) => `<tr><td>${k}</td><td>${v || '—'}</td></tr>`).join('')}
+      </table>
+    </div>
+  `;
+}
+
+function pad(s) { return String(s).padStart(2,'0'); }
+
+function generateAndPrint() {
+  const now = new Date();
+  const refNum = v('ref-num') || ('INC-' + now.getFullYear() + pad(now.getMonth()+1) + pad(now.getDate()) + '-' + Math.floor(Math.random()*9000+1000));
+
+  const witnesses = Array.from(document.querySelectorAll('.witness-row')).map(row => ({
+    name: row.querySelector('.w-name').value,
+    phone: row.querySelector('.w-phone').value
+  })).filter(w => w.name);
+
+  const evidenceItems = ['ev-photos','ev-receipts','ev-medical','ev-cctv','ev-statements','ev-police-report']
+    .filter(id => { const el = document.getElementById(id); return el && el.checked; })
+    .map(id => document.getElementById(id).nextElementSibling.textContent);
+
+  const photoHtml = photos.length > 0
+    ? `<div class="print-section">
+        <div class="print-section-title">Photographic Evidence (${photos.length} image${photos.length>1?'s':''})</div>
+        <div class="print-photos">${photos.map((src,i) => `<img src="${src}" alt="Evidence ${i+1}">`).join('')}</div>
+       </div>`
+    : '';
+
+  let typeSpecificHtml = '';
+  if (selectedType === 'crime') {
+    typeSpecificHtml = `
+      <div class="print-section">
+        <div class="print-section-title">Criminal Incident Details</div>
+        <div class="print-grid">
+          <div class="print-cell"><div class="field-label">Type of Crime</div><div class="field-value">${v('crime-type') || '—'}</div></div>
+          <div class="print-cell"><div class="field-label">Estimated Loss Value</div><div class="field-value">R ${v('crime-value') || '0'}</div></div>
+          <div class="print-cell full-width"><div class="field-label">Items Stolen / Damaged</div><div class="field-value">${v('crime-items') || '—'}</div></div>
+          <div class="print-cell full-width"><div class="field-label">Suspect Description</div><div class="field-value">${v('crime-suspect') || '—'}</div></div>
+        </div>
+      </div>`;
+  } else if (selectedType === 'vehicle') {
+    typeSpecificHtml = `
+      <div class="print-section">
+        <div class="print-section-title">Vehicle Information</div>
+        <div class="print-grid">
+          <div class="print-cell"><div class="field-label">Your Vehicle</div><div class="field-value">${[v('v1-year'),v('v1-make'),v('v1-model')].filter(Boolean).join(' ') || '—'}</div></div>
+          <div class="print-cell"><div class="field-label">Your Registration</div><div class="field-value">${v('v1-reg') || '—'}</div></div>
+          <div class="print-cell"><div class="field-label">Your Insurer / Policy</div><div class="field-value">${v('v1-insurer') || '—'}</div></div>
+          <div class="print-cell"><div class="field-label">Other Vehicle</div><div class="field-value">${[v('v2-make'),v('v2-model')].filter(Boolean).join(' ') || '—'}</div></div>
+          <div class="print-cell"><div class="field-label">Other Registration</div><div class="field-value">${v('v2-reg') || '—'}</div></div>
+          <div class="print-cell"><div class="field-label">Other Driver</div><div class="field-value">${v('v2-driver') || '—'}</div></div>
+        </div>
+      </div>`;
+  }
+
+  const printHTML = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Incident Report — ${refNum}</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'IBM Plex Sans', sans-serif; background: #fff; color: #0d1b2a; padding: 28px 32px; font-size: 12px; }
+  @media print { @page { size: A4; margin: 18mm; } body { padding: 0; } .no-print { display: none !important; } }
+  .no-print { text-align: center; padding: 16px; background: #0d1b2a; color: white; font-size: 13px; font-weight: 600; cursor: pointer; border: none; width: 100%; margin-bottom: 20px; letter-spacing: 0.06em; }
+  .no-print:hover { background: #1a2f45; }
+  .print-header { border-bottom: 2.5px solid #0d1b2a; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .print-org h1 { font-size: 20px; font-weight: 700; color: #0d1b2a; }
+  .print-org p { font-size: 10px; color: #666; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 3px; }
+  .print-ref { text-align: right; }
+  .ref-num { font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #0d1b2a; font-weight: 600; }
+  .print-ref p { font-size: 10px; color: #666; margin-top: 3px; }
+  .print-section { margin-bottom: 14px; page-break-inside: avoid; }
+  .print-section-title { font-size: 9px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: white; background: #0d1b2a; padding: 4px 8px; margin-bottom: 0; }
+  .print-grid { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #ddd; border-top: none; }
+  .print-grid.full { grid-template-columns: 1fr; }
+  .print-cell { padding: 6px 10px; border-bottom: 1px solid #eee; border-right: 1px solid #eee; }
+  .print-cell:nth-child(even) { border-right: none; }
+  .print-cell .field-label { font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #888; margin-bottom: 2px; }
+  .print-cell .field-value { font-size: 11px; color: #0d1b2a; line-height: 1.5; }
+  .print-cell.full-width { grid-column: span 2; border-right: none; }
+  .print-photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+  .print-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid #ddd; }
+  .print-signature-block { margin-top: 20px; padding-top: 16px; border-top: 1px solid #ddd; display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+  .sig-line { border-bottom: 1px solid #0d1b2a; height: 36px; margin-bottom: 4px; }
+  .sig-label { font-size: 9px; color: #888; text-transform: uppercase; letter-spacing: 0.06em; }
+  .print-disclaimer { margin-top: 14px; padding: 8px; background: #f7f4ee; border: 1px solid #ddd; font-size: 8px; color: #666; line-height: 1.5; }
+  .print-footer { margin-top: 10px; border-top: 1px solid #ddd; padding-top: 6px; display: flex; justify-content: space-between; font-size: 8px; color: #888; }
+</style></head><body>
+<button class="no-print" onclick="window.print()">🖨&nbsp; Click here to Print or Save as PDF</button>
+<div class="print-header">
+  <div class="print-org"><h1>🛡️ INCIDENT REPORT</h1><p>${typeLabels[selectedType] || 'General Incident'} &nbsp;|&nbsp; ${v('recipient') || 'General submission'}</p></div>
+  <div class="print-ref"><div class="ref-num">${refNum}</div><p>Generated: ${now.toLocaleDateString('en-ZA')} at ${now.toLocaleTimeString('en-ZA', {hour:'2-digit',minute:'2-digit'})}</p></div>
+</div>`;
+
+  const buildPrint = (content) => {
+    const win = window.open('', '_blank');
+    if (!win) { alert('Please allow pop-ups for this page, then click Generate Report again.'); return; }
+    win.document.write(printHTML + content + '</body></html>');
+    win.document.close();
+  };
+
+  const doc = { innerHTML: '' };
+  doc.innerHTML = `
+    <div class="print-section">
+      <div class="print-section-title">Incident Details</div>
+      <div class="print-grid">
+        <div class="print-cell"><div class="field-label">Date of Incident</div><div class="field-value">${v('inc-date') || '—'}</div></div>
+        <div class="print-cell"><div class="field-label">Time of Incident</div><div class="field-value">${v('inc-time') || '—'}</div></div>
+        <div class="print-cell full-width"><div class="field-label">Location</div><div class="field-value">${[v('loc-address'),v('loc-city'),v('loc-region')].filter(Boolean).join(', ') || '—'}</div></div>
+        <div class="print-cell full-width"><div class="field-label">Summary</div><div class="field-value">${v('inc-summary') || '—'}</div></div>
+        <div class="print-cell full-width"><div class="field-label">Detailed Account</div><div class="field-value">${(v('inc-detail') || '—').replace(/\n/g,'<br>')}</div></div>
+      </div>
+    </div>
+
+    ${typeSpecificHtml}
+
+    <div class="print-section">
+      <div class="print-section-title">Complainant / Claimant</div>
+      <div class="print-grid">
+        <div class="print-cell"><div class="field-label">Full Name</div><div class="field-value">${v('p-name') || '—'}</div></div>
+        <div class="print-cell"><div class="field-label">ID / Passport Number</div><div class="field-value">${v('p-id') || '—'}</div></div>
+        <div class="print-cell"><div class="field-label">Phone</div><div class="field-value">${v('p-phone') || '—'}</div></div>
+        <div class="print-cell"><div class="field-label">Email</div><div class="field-value">${v('p-email') || '—'}</div></div>
+        <div class="print-cell full-width"><div class="field-label">Address</div><div class="field-value">${v('p-address') || '—'}</div></div>
+      </div>
+    </div>
+
+    ${witnesses.length > 0 ? `
+    <div class="print-section">
+      <div class="print-section-title">Witnesses</div>
+      <div class="print-grid">
+        ${witnesses.map((w,i) => `<div class="print-cell"><div class="field-label">Witness ${i+1}</div><div class="field-value">${w.name}${w.phone ? ' — ' + w.phone : ''}</div></div>`).join('')}
+      </div>
+    </div>` : ''}
+
+    ${v('off-name') || v('off-case') ? `
+    <div class="print-section">
+      <div class="print-section-title">Official Response</div>
+      <div class="print-grid">
+        <div class="print-cell"><div class="field-label">Officer / Agent</div><div class="field-value">${v('off-name') || '—'}</div></div>
+        <div class="print-cell"><div class="field-label">Badge / Employee No.</div><div class="field-value">${v('off-badge') || '—'}</div></div>
+        <div class="print-cell"><div class="field-label">Station / Office</div><div class="field-value">${v('off-station') || '—'}</div></div>
+        <div class="print-cell"><div class="field-label">Case / Claim Number</div><div class="field-value">${v('off-case') || '—'}</div></div>
+      </div>
+    </div>` : ''}
+
+    ${evidenceItems.length > 0 ? `
+    <div class="print-section">
+      <div class="print-section-title">Evidence Checklist</div>
+      <div class="print-grid full">
+        ${evidenceItems.map(item => `<div class="print-cell"><div class="field-value">☑ ${item}</div></div>`).join('')}
+        ${v('ev-notes') ? `<div class="print-cell"><div class="field-label">Evidence Notes</div><div class="field-value">${v('ev-notes')}</div></div>` : ''}
+      </div>
+    </div>` : ''}
+
+    ${buildEdentikitPrintHtml()}
+
+    ${photoHtml}
+
+    <div class="print-signature-block">
+      <div>
+        <div class="sig-line"></div>
+        <div class="sig-label">Complainant signature &amp; date</div>
+      </div>
+      <div>
+        <div class="sig-line"></div>
+        <div class="sig-label">Receiving officer / agent &amp; date</div>
+      </div>
+    </div>
+
+    <div class="print-disclaimer">
+      DECLARATION: I, the undersigned, declare that the information contained in this report is true and correct to the best of my knowledge and belief. I understand that making a false statement may constitute an offence under applicable law. This document was generated using the Incident Report Dashboard for personal or insurance use. It does not constitute an official police docket unless stamped and accepted by the relevant authority.
+    </div>
+
+    <div class="print-footer">
+      <span>Ref: ${refNum}</span>
+      <span>Incident Report Dashboard — Confidential</span>
+      <span>Page 1</span>
+    </div>
+  `;
+
+  buildPrint(doc.innerHTML);
+}
+
+// ===== E-DENTIKIT =====
+let edentikitProfiles = [];
+let ekCurrentTab = 'person';
+let ekEditingIndex = null;
+
+function openEdentikit(tab, editIndex) {
+  ekCurrentTab = tab || 'person';
+  ekEditingIndex = editIndex;
+  switchEkTab(ekCurrentTab);
+
+  if (editIndex !== null && editIndex !== undefined) {
+    const p = edentikitProfiles[editIndex];
+    document.getElementById('ek-editing-note').textContent = 'Editing profile ' + (editIndex + 1);
+    fillEkForm(p);
+    switchEkTab(p.type);
+  } else {
+    document.getElementById('ek-editing-note').textContent = '';
+    clearEkForm();
+  }
+
+  document.getElementById('edentikit-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeEdentikit() {
+  document.getElementById('edentikit-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+  ekEditingIndex = null;
+}
+
+function closeEdentikitIfOutside(e) {
+  if (e.target === document.getElementById('edentikit-overlay')) closeEdentikit();
+}
+
+function switchEkTab(tab) {
+  ekCurrentTab = tab;
+  document.getElementById('ek-body-person').style.display = tab === 'person' ? 'block' : 'none';
+  document.getElementById('ek-body-vehicle').style.display = tab === 'vehicle' ? 'block' : 'none';
+  document.getElementById('ek-tab-person').classList.toggle('active', tab === 'person');
+  document.getElementById('ek-tab-vehicle').classList.toggle('active', tab === 'vehicle');
+}
+
+function ekV(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+
+function clearEkForm() {
+  const ids = ['ek-p-name','ek-p-role','ek-p-sex','ek-p-age','ek-p-height','ek-p-build',
+    'ek-p-skin','ek-p-haircolor','ek-p-hairstyle','ek-p-facial','ek-p-eyes','ek-p-complexion',
+    'ek-p-top','ek-p-bottom','ek-p-shoes','ek-p-hat','ek-p-tattoos','ek-p-scars',
+    'ek-p-piercings','ek-p-other',
+    'ek-v-make','ek-v-model','ek-v-year','ek-v-body','ek-v-colour1','ek-v-colour2',
+    'ek-v-plate','ek-v-province','ek-v-plate-cond','ek-v-role','ek-v-condition',
+    'ek-v-predamage','ek-v-marks','ek-v-direction','ek-v-notes'];
+  ids.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+}
+
+function fillEkForm(p) {
+  clearEkForm();
+  Object.keys(p).forEach(key => {
+    if (key === 'type') return;
+    const el = document.getElementById(key);
+    if (el) el.value = p[key] || '';
+  });
+}
+
+function saveEdentikit() {
+  const type = ekCurrentTab;
+  const profile = { type };
+
+  if (type === 'person') {
+    ['ek-p-name','ek-p-role','ek-p-sex','ek-p-age','ek-p-height','ek-p-build',
+     'ek-p-skin','ek-p-haircolor','ek-p-hairstyle','ek-p-facial','ek-p-eyes','ek-p-complexion',
+     'ek-p-top','ek-p-bottom','ek-p-shoes','ek-p-hat','ek-p-tattoos','ek-p-scars',
+     'ek-p-piercings','ek-p-other'].forEach(id => { profile[id] = ekV(id); });
+  } else {
+    ['ek-v-make','ek-v-model','ek-v-year','ek-v-body','ek-v-colour1','ek-v-colour2',
+     'ek-v-plate','ek-v-province','ek-v-plate-cond','ek-v-role','ek-v-condition',
+     'ek-v-predamage','ek-v-marks','ek-v-direction','ek-v-notes'].forEach(id => { profile[id] = ekV(id); });
+  }
+
+  if (ekEditingIndex !== null) {
+    edentikitProfiles[ekEditingIndex] = profile;
+  } else {
+    edentikitProfiles.push(profile);
+  }
+
+  renderEdentikitCards();
+  closeEdentikit();
+}
+
+function removeEdentikitProfile(i) {
+  edentikitProfiles.splice(i, 1);
+  renderEdentikitCards();
+}
+
+function renderEdentikitCards() {
+  const container = document.getElementById('edentikit-cards');
+  if (edentikitProfiles.length === 0) { container.innerHTML = ''; return; }
+
+  container.innerHTML = edentikitProfiles.map((p, i) => {
+    const isPerson = p.type === 'person';
+    const icon = isPerson ? '👤' : '🚗';
+    const title = isPerson
+      ? (p['ek-p-name'] || 'Unknown person') + (p['ek-p-role'] ? ' — ' + p['ek-p-role'] : '')
+      : [(p['ek-v-make'] || ''), (p['ek-v-model'] || '')].filter(Boolean).join(' ') || 'Unknown vehicle';
+    const sub = isPerson
+      ? [p['ek-p-sex'], p['ek-p-age'], p['ek-p-build'], p['ek-p-skin']].filter(Boolean).join(', ')
+      : [p['ek-v-colour1'], p['ek-v-body'], p['ek-v-plate']].filter(Boolean).join(', ');
+    return `<div class="ek-card">
+      <span class="ek-card-icon">${icon}</span>
+      <div class="ek-card-info">
+        <div class="ek-card-title">${title}</div>
+        <div class="ek-card-sub">${sub || 'No details entered'}</div>
+      </div>
+      <button class="ek-card-edit" onclick="openEdentikit('${p.type}', ${i})" title="Edit">✏️</button>
+      <button class="ek-card-remove" onclick="removeEdentikitProfile(${i})" title="Remove">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function buildEdentikitPrintHtml() {
+  if (edentikitProfiles.length === 0) return '';
+  let html = '';
+
+  edentikitProfiles.forEach((p, i) => {
+    const isPerson = p.type === 'person';
+    const sectionTitle = isPerson
+      ? `Person Profile ${i + 1} — ${p['ek-p-name'] || 'Unknown'} (${p['ek-p-role'] || 'Suspect'})`
+      : `Vehicle Profile ${i + 1} — ${[p['ek-v-colour1'], p['ek-v-make'], p['ek-v-model']].filter(Boolean).join(' ') || 'Unknown vehicle'}`;
+
+    html += `<div class="print-section"><div class="print-section-title">${sectionTitle}</div><div class="print-grid">`;
+
+    if (isPerson) {
+      const rows = [
+        ['Sex', p['ek-p-sex']], ['Age Range', p['ek-p-age']], ['Height', p['ek-p-height']],
+        ['Build', p['ek-p-build']], ['Skin Tone', p['ek-p-skin']], ['Eye Colour', p['ek-p-eyes']],
+        ['Hair Colour', p['ek-p-haircolor']], ['Hair Style', p['ek-p-hairstyle']],
+        ['Facial Hair', p['ek-p-facial']], ['Complexion', p['ek-p-complexion']],
+        ['Top / Shirt', p['ek-p-top']], ['Trousers / Bottom', p['ek-p-bottom']],
+        ['Footwear', p['ek-p-shoes']], ['Headwear', p['ek-p-hat']],
+      ];
+      rows.forEach(([label, val]) => {
+        if (val) html += `<div class="print-cell"><div class="field-label">${label}</div><div class="field-value">${val}</div></div>`;
+      });
+      const wide = [['Tattoos', p['ek-p-tattoos']], ['Scars / Marks', p['ek-p-scars']], ['Piercings / Jewellery', p['ek-p-piercings']], ['Other Notes', p['ek-p-other']]];
+      wide.forEach(([label, val]) => {
+        if (val) html += `<div class="print-cell full-width"><div class="field-label">${label}</div><div class="field-value">${val}</div></div>`;
+      });
+    } else {
+      const rows = [
+        ['Make', p['ek-v-make']], ['Model', p['ek-v-model']], ['Year / Era', p['ek-v-year']],
+        ['Body Type', p['ek-v-body']], ['Primary Colour', p['ek-v-colour1']], ['Secondary Colour / Trim', p['ek-v-colour2']],
+        ['Number Plate', p['ek-v-plate']], ['Province / Region', p['ek-v-province']],
+        ['Plate Condition', p['ek-v-plate-cond']], ['Role in Incident', p['ek-v-role']],
+        ['Vehicle Condition', p['ek-v-condition']], ['Pre-existing Damage', p['ek-v-predamage']],
+      ];
+      rows.forEach(([label, val]) => {
+        if (val) html += `<div class="print-cell"><div class="field-label">${label}</div><div class="field-value">${val}</div></div>`;
+      });
+      const wide = [['Stickers / Markings / Mods', p['ek-v-marks']], ['Direction of Travel / Last Seen', p['ek-v-direction']], ['Additional Notes', p['ek-v-notes']]];
+      wide.forEach(([label, val]) => {
+        if (val) html += `<div class="print-cell full-width"><div class="field-label">${label}</div><div class="field-value">${val}</div></div>`;
+      });
+    }
+
+    html += `</div></div>`;
+  });
+
+  return html;
+}
+
+// ===== END E-DENTIKIT =====
+
+// ===== AUTO-SAVE / RESTORE =====
+const SAVE_KEY = 'edashboard_v1';
+
+const FIELD_IDS = [
+  'recipient','ref-num',
+  'inc-date','inc-time','report-date','report-time',
+  'loc-address','loc-city','loc-region',
+  'inc-summary','inc-detail',
+  'crime-type','crime-value','crime-items','crime-suspect',
+  'crime-weapon','crime-cctv','crime-police-notified',
+  'v1-make','v1-model','v1-year','v1-colour','v1-reg','v1-insurer',
+  'v2-make','v2-model','v2-reg','v2-driver','v2-phone','v2-insurer',
+  'v-hitrun','v-injuries','v-police-scene',
+  'prop-type','prop-value','prop-damage',
+  'inj-nature','inj-hospital','inj-circumstances',
+  'p-name','p-id','p-phone','p-email','p-address',
+  'off-name','off-badge','off-station','off-case',
+  'ev-photos','ev-receipts','ev-medical','ev-cctv','ev-statements','ev-police-report','ev-notes'
+];
+
+let saveTimeout = null;
+
+function collectFormData() {
+  const data = { selectedType, photos, edentikitProfiles };
+  FIELD_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    data[id] = el.type === 'checkbox' ? el.checked : el.value;
+  });
+  // witnesses
+  data.witnesses = Array.from(document.querySelectorAll('.witness-row')).map(row => ({
+    name: row.querySelector('.w-name').value,
+    phone: row.querySelector('.w-phone').value,
+    rel: row.querySelector('.w-rel').value
+  }));
+  return data;
+}
+
+function restoreFormData(data) {
+  if (data.selectedType) selectType(data.selectedType);
+  FIELD_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el || data[id] === undefined) return;
+    if (el.type === 'checkbox') el.checked = data[id];
+    else el.value = data[id];
+  });
+  // witnesses
+  if (data.witnesses && data.witnesses.length > 0) {
+    const container = document.getElementById('witness-rows');
+    container.innerHTML = '';
+    data.witnesses.forEach((w, i) => {
+      const row = document.createElement('div');
+      row.className = 'witness-row';
+      row.id = 'w-' + i;
+      row.innerHTML = `
+        <div class="field"><label>Full Name</label><input type="text" placeholder="Witness name" class="w-name" value="${w.name || ''}"></div>
+        <div class="field"><label>Phone</label><input type="text" placeholder="Phone number" class="w-phone" value="${w.phone || ''}"></div>
+        <div class="field"><label>Relationship</label><input type="text" placeholder="e.g. Bystander" class="w-rel" value="${w.rel || ''}"></div>
+        <button class="btn-remove" onclick="removeWitness(this)" title="Remove">✕</button>`;
+      container.appendChild(row);
+      witnessCount = i + 1;
+    });
+  }
+  if (data.photos) { photos = data.photos; renderGallery(); }
+  if (data.edentikitProfiles) { edentikitProfiles = data.edentikitProfiles; renderEdentikitCards(); }
+}
+
+function autoSave() {
+  try {
+    const data = collectFormData();
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    showSaveIndicator('✓ Progress saved');
+  } catch(e) { showSaveIndicator('⚠ Could not save'); }
+}
+
+function scheduleSave() {
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(autoSave, 800);
+}
+
+function showSaveIndicator(msg) {
+  const el = document.getElementById('save-indicator');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.opacity = '1';
+  clearTimeout(el._fadeTimer);
+  el._fadeTimer = setTimeout(() => { el.style.opacity = '0'; }, 2500);
+}
+
+function clearSavedData() {
+  if (!confirm('Clear all saved progress and start a fresh report?')) return;
+  localStorage.removeItem(SAVE_KEY);
+  location.reload();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('report-date').value = today;
+
+  // Restore saved data
+  try {
+    const saved = localStorage.getItem(SAVE_KEY);
+    if (saved) {
+      restoreFormData(JSON.parse(saved));
+      showSaveIndicator('↩ Progress restored');
+    }
+  } catch(e) {}
+
+  // Hook all inputs for auto-save
+  document.addEventListener('input', scheduleSave);
+  document.addEventListener('change', scheduleSave);
+});
+// ===== END AUTO-SAVE =====
+</script>
+</body>
+</html>
